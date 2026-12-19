@@ -7,9 +7,10 @@ import com.battle.heroes.army.programs.SimulateBattle;
 
 import java.util.Comparator;
 import java.util.PriorityQueue;
+import java.util.stream.Collectors;
 
 public class SimulateBattleImpl implements SimulateBattle {
-    private PrintBattleLog printBattleLog; // Позволяет логировать. Использовать после каждой атаки юнита
+    private PrintBattleLog printBattleLog;
 
     private static final Comparator<Unit> BY_ATTACK_DESC =
             Comparator.comparingInt(Unit::getBaseAttack).reversed();
@@ -21,11 +22,6 @@ public class SimulateBattleImpl implements SimulateBattle {
         }
     }
 
-    /*
-     * Раунд: у каждой армии своя очередь по убыванию атаки, армии ходят по очереди.
-     * Если у одной армии ходить больше некому, другая доходит свои ходы до конца.
-     * Раунд кончается, когда походили все, кто дожил до своего хода.
-     */
     private void playRound(Army playerArmy, Army computerArmy) throws InterruptedException {
         PriorityQueue<Unit> playerQueue = aliveQueue(playerArmy);
         PriorityQueue<Unit> computerQueue = aliveQueue(computerArmy);
@@ -38,7 +34,6 @@ public class SimulateBattleImpl implements SimulateBattle {
 
     private void makeMove(PriorityQueue<Unit> queue) throws InterruptedException {
         Unit unit = queue.poll();
-        // погибшие до своего хода выбывают из очереди и не ходят
         while (unit != null && !unit.isAlive()) {
             unit = queue.poll();
         }
@@ -50,21 +45,12 @@ public class SimulateBattleImpl implements SimulateBattle {
     }
 
     private PriorityQueue<Unit> aliveQueue(Army army) {
-        PriorityQueue<Unit> queue = new PriorityQueue<>(BY_ATTACK_DESC);
-        for (Unit unit : army.getUnits()) {
-            if (unit.isAlive()) {
-                queue.add(unit);
-            }
-        }
-        return queue;
+        return army.getUnits().stream()
+                .filter(Unit::isAlive)
+                .collect(Collectors.toCollection(() -> new PriorityQueue<>(BY_ATTACK_DESC)));
     }
 
     private boolean hasAlive(Army army) {
-        for (Unit unit : army.getUnits()) {
-            if (unit.isAlive()) {
-                return true;
-            }
-        }
-        return false;
+        return army.getUnits().stream().anyMatch(Unit::isAlive);
     }
 }

@@ -3,6 +3,7 @@ package programs;
 import com.battle.heroes.army.Unit;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -55,6 +56,15 @@ class SuitableForAttackUnitsFinderImplTest {
     void emptyArmyGivesEmptyList() {
         assertTrue(finder.getSuitableUnits(List.of(List.of(), List.of(), List.of()), true).isEmpty());
         assertTrue(finder.getSuitableUnits(List.of(List.of(), List.of(), List.of()), false).isEmpty());
+    }
+
+    @Test
+    void resultCanBeShuffledLikeTheGameDoes() {
+        List<Unit> result = finder.getSuitableUnits(List.of(List.of(at(0, 0)), List.of(), List.of(at(2, 1))), true);
+
+        Collections.shuffle(result);
+
+        assertEquals(2, result.size());
     }
 
     @Test

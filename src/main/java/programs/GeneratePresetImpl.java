@@ -8,35 +8,32 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class GeneratePresetImpl implements GeneratePreset {
 
     private static final int MAX_UNITS_PER_TYPE = 11;
-    private static final int ARMY_WIDTH = 3;   // армия компьютера стоит на x = 0..2
+    private static final int ARMY_WIDTH = 3;
     private static final int FIELD_HEIGHT = 21;
+
+    private static final Comparator<Unit> BY_EFFICIENCY = Comparator
+            .comparingDouble((Unit u) -> (double) u.getBaseAttack() / u.getCost())
+            .thenComparingDouble(u -> (double) u.getHealth() / u.getCost())
+            .thenComparingInt(Unit::getCost)
+            .reversed();
 
     @Override
     public Army generate(List<Unit> unitList, int maxPoints) {
-        // 1. Сначала самые выгодные типы: больше атаки за очко, при равенстве - больше здоровья за очко.
-        //    Если и это равно, сначала дорогой тип, а дешёвые потом добирают остаток очков.
-        List<Unit> types = new ArrayList<>(unitList);
-        types.sort(Comparator
-                .comparingDouble((Unit u) -> (double) u.getBaseAttack() / u.getCost())
-                .thenComparingDouble(u -> (double) u.getHealth() / u.getCost())
-                .thenComparingInt(Unit::getCost)
-                .reversed());
+        List<Unit> types = unitList.stream()
+                .sorted(BY_EFFICIENCY)
+                .toList();
 
-        // 2. Свободные клетки в случайном порядке, чтобы каждый раз была новая расстановка
-        List<int[]> cells = new ArrayList<>();
-        for (int x = 0; x < ARMY_WIDTH; x++) {
-            for (int y = 0; y < FIELD_HEIGHT; y++) {
-                cells.add(new int[]{x, y});
-            }
-        }
+        List<int[]> cells = IntStream.range(0, ARMY_WIDTH * FIELD_HEIGHT)
+                .mapToObj(i -> new int[]{i / FIELD_HEIGHT, i % FIELD_HEIGHT})
+                .collect(Collectors.toCollection(ArrayList::new));
         Collections.shuffle(cells);
 
-        // 3. Жадно берём каждый тип в максимально возможном количестве.
-        //    Сколько штук влезет, считаем сразу делением, а не добавляем по одному.
         List<Unit> units = new ArrayList<>();
         int pointsLeft = maxPoints;
         for (Unit type : types) {
