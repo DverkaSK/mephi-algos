@@ -1,0 +1,31 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+// собираем под Java 17, чтобы jar подхватился игрой на любой более новой JDK
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    // библиотека уже есть внутри игры, поэтому в наш jar её не кладём
+    compileOnly files('libs/heroes_task_lib-1.0-SNAPSHOT.jar')
+    testImplementation files('libs/heroes_task_lib-1.0-SNAPSHOT.jar')
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+jar {
+    archiveFileName = 'heroes_student_task.jar'
+    destinationDirectory = layout.projectDirectory.dir('jar')
+}
