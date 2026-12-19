@@ -18,12 +18,18 @@ class GeneratePresetImplTest {
     private final GeneratePresetImpl generator = new GeneratePresetImpl();
 
     private List<Unit> gameTypes() {
-        // в том же порядке, что и в игре
-        return List.of(TestUnits.swordsman(), TestUnits.pikeman(), TestUnits.archer(), TestUnits.knight());
+        // в том же порядке, в каком их передаёт игра
+        return List.of(TestUnits.knight(), TestUnits.swordsman(), TestUnits.pikeman(), TestUnits.archer());
     }
 
     private Map<String, Long> countByType(Army army) {
         return army.getUnits().stream().collect(Collectors.groupingBy(Unit::getUnitType, Collectors.counting()));
+    }
+
+    @Test
+    void orderOfTypesInInputDoesNotMatter() {
+        List<Unit> reversed = List.of(TestUnits.archer(), TestUnits.pikeman(), TestUnits.swordsman(), TestUnits.knight());
+        assertEquals(countByType(generator.generate(gameTypes(), 1500)), countByType(generator.generate(reversed, 1500)));
     }
 
     @Test

@@ -17,11 +17,13 @@ public class GeneratePresetImpl implements GeneratePreset {
 
     @Override
     public Army generate(List<Unit> unitList, int maxPoints) {
-        // 1. Сначала самые выгодные типы: больше атаки за очко, при равенстве - больше здоровья за очко
+        // 1. Сначала самые выгодные типы: больше атаки за очко, при равенстве - больше здоровья за очко.
+        //    Если и это равно, сначала дорогой тип, а дешёвые потом добирают остаток очков.
         List<Unit> types = new ArrayList<>(unitList);
         types.sort(Comparator
                 .comparingDouble((Unit u) -> (double) u.getBaseAttack() / u.getCost())
                 .thenComparingDouble(u -> (double) u.getHealth() / u.getCost())
+                .thenComparingInt(Unit::getCost)
                 .reversed());
 
         // 2. Свободные клетки в случайном порядке, чтобы каждый раз была новая расстановка

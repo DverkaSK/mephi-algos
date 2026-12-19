@@ -55,6 +55,8 @@ class SimulateBattleImplTest {
     private SimulateBattleImpl simulator() throws Exception {
         SimulateBattleImpl simulator = new SimulateBattleImpl();
         PrintBattleLog printer = (unit, target) -> {
+            // мёртвый юнит ходить не должен ни в одном сценарии
+            assertTrue(unit.isAlive(), unit.getName() + " ходит мёртвым");
             log.add(unit.getName());
             targets.add(target);
         };
@@ -142,6 +144,65 @@ class SimulateBattleImplTest {
         assertEquals(List.of("killer", "late1", "late2"), log);
         assertNull(targets.get(1));
         assertNull(targets.get(2));
+    }
+
+    @Test
+    void severalDeathsInOneRoundOnBothSides() throws Exception {
+        // за первый раунд гибнут по два юнита с каждой стороны, оба - до своего хода
+        Unit p1 = TestUnits.unit("p1", 1, 9, 0, 0);
+        Unit p2 = TestUnits.unit("p2", 1, 8, 0, 0);
+        Unit p3 = TestUnits.unit("p3", 100, 7, 0, 0);
+        Unit c1 = TestUnits.unit("c1", 1, 6, 0, 0);
+        Unit c2 = TestUnits.unit("c2", 1, 5, 0, 0);
+        Unit c3 = TestUnits.unit("c3", 100, 4, 0, 0);
+        Army player = army(p1, p2, p3);
+        Army computer = army(c1, c2, c3);
+        arm(player, computer);
+
+        simulator().simulate(player, computer);
+
+        // p1 убивает c1, c2 убивает p1, p2 убивает c2, c3 убивает p2, дальше p3 против c3
+        assertEquals(List.of("p1", "c2", "p2", "c3", "p3"), log.subList(0, 5));
+        assertFalse(log.contains("c1"));
+        assertTrue(p3.isAlive() != c3.isAlive());
+    }
+
+    @Test
+    void battleOverManyRounds() throws Exception {
+        // 1 на 1: игроку нужно 10 ударов, значит 10 раундов, а компьютер успеет сходить 9 раз
+        Army player = army(TestUnits.unit("p", 100, 1, 0, 0));
+        Army computer = army(TestUnits.unit("c", 10, 1, 0, 0));
+        arm(player, computer);
+
+        simulator().simulate(player, computer);
+
+        assertEquals(19, log.size());
+        for (int i = 0; i < log.size(); i++) {
+            assertEquals(i % 2 == 0 ? "p" : "c", log.get(i));
+        }
+    }
+
+    @Test
+    void unitWithoutTargetSkipsAndBattleGoesOn() throws Exception {
+        Unit blocked = TestUnits.unit("blocked", 100, 9, 0, 0);
+        Unit fighter = TestUnits.unit("fighter", 100, 5, 0, 0);
+        Unit enemy = TestUnits.unit("enemy", 10, 1, 0, 0);
+        Army player = army(blocked, fighter);
+        Army computer = army(enemy);
+        arm(player, computer);
+        // этот юнит никогда не находит цель
+        blocked.setProgram(new Program(blocked, player, computer, null) {
+            @Override
+            public Unit attack() {
+                return null;
+            }
+        });
+
+        simulator().simulate(player, computer);
+
+        assertFalse(enemy.isAlive());
+        assertEquals("blocked", log.get(0));
+        assertNull(targets.get(0));
     }
 
     @Test
