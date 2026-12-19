@@ -28,4 +28,7 @@ test {
 jar {
     archiveFileName = 'heroes_student_task.jar'
     destinationDirectory = layout.projectDirectory.dir('jar')
+    // без дат внутри архива, чтобы пересборка давала тот же самый файл
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
 }
